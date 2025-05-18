@@ -91,7 +91,7 @@
 		58F174432DD1832900D80031 /* NotchlyViewModel+Observers.swift in Sources */ = {isa = PBXBuildFile; fileRef = 58F174422DD1832800D80031 /* NotchlyViewModel+Observers.swift */; };
 		58F1744A2DD28AD300D80031 /* NotchlyTimelineDateSelector.swift in Sources */ = {isa = PBXBuildFile; fileRef = 58F174492DD28AD200D80031 /* NotchlyTimelineDateSelector.swift */; };
 		58F174622DD68B8F00D80031 /* NotchlyTimelineCalendarIntegrator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 58F174612DD68B8E00D80031 /* NotchlyTimelineCalendarIntegrator.swift */; };
-		58F1746A2DD6D61A00D80031 /* NotchlyTimelineEventList.swift in Sources */ = {isa = PBXBuildFile; fileRef = 58F174692DD6D61200D80031 /* NotchlyTimelineEventList.swift */; };
+		58F1746A2DD6D61A00D80031 /* TimelineEventListWrapper.swift in Sources */ = {isa = PBXBuildFile; fileRef = 58F174692DD6D61200D80031 /* TimelineEventListWrapper.swift */; };
 		58F1746C2DD6EC9E00D80031 /* TimelineCalendarNSView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 58F1746B2DD6EC9D00D80031 /* TimelineCalendarNSView.swift */; };
 		58F1746F2DD7227700D80031 /* TimelineCalendarContainerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 58F1746E2DD7227700D80031 /* TimelineCalendarContainerView.swift */; };
 		58F174742DD7229100D80031 /* DayButtonView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 58F174732DD7228D00D80031 /* DayButtonView.swift */; };
@@ -216,7 +216,7 @@
 		58F174422DD1832800D80031 /* NotchlyViewModel+Observers.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "NotchlyViewModel+Observers.swift"; sourceTree = "<group>"; };
 		58F174492DD28AD200D80031 /* NotchlyTimelineDateSelector.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotchlyTimelineDateSelector.swift; sourceTree = "<group>"; };
 		58F174612DD68B8E00D80031 /* NotchlyTimelineCalendarIntegrator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotchlyTimelineCalendarIntegrator.swift; sourceTree = "<group>"; };
-		58F174692DD6D61200D80031 /* NotchlyTimelineEventList.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotchlyTimelineEventList.swift; sourceTree = "<group>"; };
+		58F174692DD6D61200D80031 /* TimelineEventListWrapper.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TimelineEventListWrapper.swift; sourceTree = "<group>"; };
 		58F1746B2DD6EC9D00D80031 /* TimelineCalendarNSView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TimelineCalendarNSView.swift; sourceTree = "<group>"; };
 		58F1746E2DD7227700D80031 /* TimelineCalendarContainerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TimelineCalendarContainerView.swift; sourceTree = "<group>"; };
 		58F174702DD7227E00D80031 /* TimelineDateSelectorView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TimelineDateSelectorView.swift; sourceTree = "<group>"; };
@@ -671,8 +671,9 @@
 		58F174482DD28ACB00D80031 /* Components */ = {
 			isa = PBXGroup;
 			children = (
+				58F174752DD7229900D80031 /* TimelineEventListView.swift */,
 				58F174492DD28AD200D80031 /* NotchlyTimelineDateSelector.swift */,
-				58F174692DD6D61200D80031 /* NotchlyTimelineEventList.swift */,
+				58F174692DD6D61200D80031 /* TimelineEventListWrapper.swift */,
 			);
 			path = Components;
 			sourceTree = "<group>";
@@ -685,7 +686,6 @@
 				58F1746B2DD6EC9D00D80031 /* TimelineCalendarNSView.swift */,
 				58F1747B2DD7249300D80031 /* TimelineCalendarProtocols.swift */,
 				58F174702DD7227E00D80031 /* TimelineDateSelectorView.swift */,
-				58F174752DD7229900D80031 /* TimelineEventListView.swift */,
 			);
 			path = AppKit;
 			sourceTree = "<group>";
@@ -854,7 +854,7 @@
 				580F20552D59B36B00D66D57 /* Notchly+Theme.swift in Sources */,
 				58A0A8B72DB4A57900854FE6 /* AppEnvironment.swift in Sources */,
 				58BCC0DE2DC4B13B00F91323 /* NotchlyShapeView.swift in Sources */,
-				58F1746A2DD6D61A00D80031 /* NotchlyTimelineEventList.swift in Sources */,
+				58F1746A2DD6D61A00D80031 /* TimelineEventListWrapper.swift in Sources */,
 				58F174302DD0666F00D80031 /* NotchlyTimelineCalendarView.swift in Sources */,
 				583F0A142D9652770034562C /* PlayerProtocol.swift in Sources */,
 				58832F3A2D9A04A700745CF2 /* SpotifyManager.swift in Sources */,
