@@ -32,7 +32,7 @@ struct HybridTimelineEventList: View {
     }
 }
 
-/// Wraps the AppKit TimelineEventListView in a SwiftUI view
+/// Wraps the AppKit TimelineEventListNSView in a SwiftUI view
 struct TimelineEventListWrapper: NSViewRepresentable, Equatable {
     var events: [EKEvent]
     var onEventTap: (EKEvent) -> Void
@@ -49,13 +49,13 @@ struct TimelineEventListWrapper: NSViewRepresentable, Equatable {
         return lhsIds == rhsIds
     }
     
-    func makeNSView(context: Context) -> TimelineEventListView {
-        let view = TimelineEventListView(frame: .zero, events: events)
+    func makeNSView(context: Context) -> TimelineEventListNSView {
+        let view = TimelineEventListNSView(frame: .zero, events: events)
         view.eventTapCallback = onEventTap
         return view
     }
     
-    func updateNSView(_ nsView: TimelineEventListView, context: Context) {
+    func updateNSView(_ nsView: TimelineEventListNSView, context: Context) {
         // Only update if events actually changed
         if nsView.needsEventUpdate(with: events) {
             nsView.updateEvents(events)

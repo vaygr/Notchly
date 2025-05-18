@@ -1,15 +1,15 @@
-///
-///  TimelineEventListView.swift
-///  Notchly
-///
-///  Created by Mason Blumling on 5/18/25.
-///
+//
+//  TimelineEventListNSView.swift
+//  Notchly
+//
+//  Created by Mason Blumling on 5/18/25.
+//
 
 import AppKit
 import EventKit
 
 /// Event list view implementation - matches SwiftUI appearance exactly
-class TimelineEventListView: NSView {
+class TimelineEventListNSView: NSView {
     /// MARK: - Properties
     
     private var events: [EKEvent] = []

@@ -231,7 +231,7 @@ struct NotchlyView: View {
                         .frame(width: layout.rightContentFrame.width, height: layout.rightContentFrame.height)
                 } else {
                     /// New Timeline Calendar UI
-                    NotchlyTimelineCalendarIntegrator(calendarManager: calendarManager)
+                    NotchlyHybridTimelineCalendarView(calendarManager: calendarManager)
                         .frame(width: layout.rightContentFrame.width, height: layout.rightContentFrame.height)
                 }
             } else {
