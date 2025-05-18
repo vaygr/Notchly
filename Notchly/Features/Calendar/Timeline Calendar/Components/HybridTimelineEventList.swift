@@ -42,14 +42,11 @@ struct TimelineEventListWrapper: NSViewRepresentable, Equatable {
         // Compare event count and identifiers for efficient diffing
         guard lhs.events.count == rhs.events.count else { return false }
         
-        // Only do full comparison when counts match
-        for i in 0..<lhs.events.count {
-            if lhs.events[i].eventIdentifier != rhs.events[i].eventIdentifier {
-                return false
-            }
-        }
+        // Create sets of event IDs for quick comparison
+        let lhsIds = Set(lhs.events.compactMap { $0.eventIdentifier })
+        let rhsIds = Set(rhs.events.compactMap { $0.eventIdentifier })
         
-        return true
+        return lhsIds == rhsIds
     }
     
     func makeNSView(context: Context) -> TimelineEventListView {

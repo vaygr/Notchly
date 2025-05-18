@@ -2,7 +2,7 @@
 ///  TimelineEventListView.swift
 ///  Notchly
 ///
-///  Created by Mason Blumling on 5/16/25.
+///  Created by Mason Blumling on 5/18/25.
 ///
 
 import AppKit
@@ -39,6 +39,9 @@ class TimelineEventListView: NSView {
     private var lastEventCount: Int = 0
     private var lastEventIds: Set<String> = []
     
+    /// Scroll tracking
+    private var trackingArea: NSTrackingArea?
+    
     /// MARK: - Initialization
     
     init(frame: NSRect, events: [EKEvent]) {
@@ -68,7 +71,7 @@ class TimelineEventListView: NSView {
         scrollView?.borderType = .noBorder
         
         /// Critical fix for scroll responsiveness
-        scrollView?.verticalScrollElasticity = .allowed
+        scrollView?.verticalScrollElasticity = .automatic
         scrollView?.usesPredominantAxisScrolling = true
         scrollView?.scrollerInsets = NSEdgeInsets(top: 0, left: 0, bottom: 0, right: 0)
         
@@ -94,8 +97,37 @@ class TimelineEventListView: NSView {
         /// Initialize content
         updateEventsInScrollView()
         
-        /// Disable all tracking areas to prevent interfering with hover detection
-        self.trackingAreas.forEach { self.removeTrackingArea($0) }
+        /// Setup better tracking area for scroll responsiveness
+        setupTrackingArea()
+    }
+    
+    /// Improved tracking area for better scroll responsiveness
+    private func setupTrackingArea() {
+        if trackingArea != nil {
+            removeTrackingArea(trackingArea!)
+        }
+        
+        trackingArea = NSTrackingArea(
+            rect: bounds,
+            options: [.mouseEnteredAndExited, .mouseMoved, .activeInActiveApp, .inVisibleRect],
+            owner: self,
+            userInfo: nil
+        )
+        
+        addTrackingArea(trackingArea!)
+    }
+    
+    /// Override mouse movements to ensure scroll view gets focus
+    override func mouseMoved(with event: NSEvent) {
+        super.mouseMoved(with: event)
+        if let scrollView = scrollView {
+            scrollView.scrollerStyle = .overlay  // Force visible scroller
+            
+            // Update first responder status for better scroll responsiveness
+            if let window = window, window.firstResponder != scrollView {
+                window.makeFirstResponder(scrollView)
+            }
+        }
     }
     
     /// MARK: - Empty State View
@@ -201,9 +233,11 @@ class TimelineEventListView: NSView {
         eventViews.removeAll()
         eventViewMapping.removeAll()
         
-        /// Clean up timeline
-        timelineLayer?.removeFromSuperlayer()
-        timelineLayer = nil
+        /// Ensure timeline is completely removed to prevent duplicates
+        if let existingLayer = timelineLayer {
+            existingLayer.removeFromSuperlayer()
+            timelineLayer = nil
+        }
         
         /// Toggle empty state vs. scrollview
         emptyStateView?.isHidden = !events.isEmpty
@@ -230,14 +264,14 @@ class TimelineEventListView: NSView {
             subview.removeFromSuperview()
         }
         
+        /// Ensure any lingering timeline is removed
+        if let existingLayer = timelineLayer {
+            existingLayer.removeFromSuperlayer()
+            timelineLayer = nil
+        }
+        
         /// Calculate exact horizontal position for timeline
-        let dotX = bounds.width * timelinePosition
-        
-        /// Determine container size and scrolling based on event count
-        let needsScrolling = events.count > maxEventsForNoScroll
-        
-        /// Only show scroller when needed
-        scrollView.hasVerticalScroller = needsScrolling
+        let timelinePosX = CGFloat(Int(bounds.width * timelinePosition)) // Force integer position
         
         /// Calculate heights for each event
         var eventHeights: [CGFloat] = []
@@ -263,38 +297,62 @@ class TimelineEventListView: NSView {
         
         /// Set content size based on available space and needed height
         let availableHeight = scrollView.frame.height
-        let contentHeight: CGFloat
+        
+        /// ------- CRITICAL FIX FOR 1-2 EVENT POSITIONING -------
+        /// Only show scroller when needed - AFTER content size is calculated
+        let needsScrolling = events.count > maxEventsForNoScroll
+        scrollView.hasVerticalScroller = needsScrolling
+        
+        var contentHeight: CGFloat
         
         if events.count <= maxEventsForNoScroll {
-            /// For 1-2 events, make content exactly fit the available height
+            /// For 1-2 events: exactly fit the view height, don't add extra space
             contentHeight = availableHeight
         } else {
-            /// For more events, ensure we have enough space
+            /// For more events: ensure we have enough space for scrolling
             contentHeight = max(availableHeight, totalContentHeight)
         }
         
         /// Set content view size
         contentView.frame.size = NSSize(width: bounds.width, height: contentHeight)
         
-        /// For vertical positioning, determine centering offset
-        let eventsHeight = totalContentHeight - topPadding - bottomPadding
+        /// For vertical positioning with perfect centering for 1-2
+        let eventsHeight = events.count == 1 ? eventHeights[0] :
+                          (events.count == 2 ? eventHeights[0] + eventSpacing + eventHeights[1] : totalContentHeight)
+        
         let centeringOffset: CGFloat
         
         if events.count <= maxEventsForNoScroll {
-            /// Center in available space
-            centeringOffset = (contentHeight - eventsHeight) / 2 - topPadding
+            /// Center in available space for 1-2 events
+            centeringOffset = (contentHeight - eventsHeight) / 2
         } else {
-            /// Start from top with padding
+            /// Start from top with padding for scrolling events
             centeringOffset = 0
         }
         
-        /// Calculate starting Y position (from top)
-        var yPosition = contentHeight - topPadding - centeringOffset
+        /// -------- Static background timeline --------
+        /// Create a persistent, static timeline that spans the entire content
+        addStaticBackgroundTimeline(at: timelinePosX, in: contentView, contentHeight: contentHeight)
         
-        /// Add timeline shape layer
-        addTimelineLine(at: dotX, in: contentView, contentHeight: contentHeight)
+        /// -------- Position calculations for perfect centering --------
+        var yPosition: CGFloat
         
-        /// Second pass: create and position event views
+        if events.count <= maxEventsForNoScroll {
+            /// For 1-2 events, start from middle and work outward
+            if events.count == 1 {
+                /// Single event centered exactly
+                yPosition = (contentHeight - eventHeights[0]) / 2 + eventHeights[0]
+            } else {
+                /// Two events centered as a group
+                let totalGroupHeight = eventHeights[0] + eventSpacing + eventHeights[1]
+                yPosition = (contentHeight - totalGroupHeight) / 2 + totalGroupHeight
+            }
+        } else {
+            /// For scrolling content, start from top with padding
+            yPosition = contentHeight - topPadding
+        }
+        
+        /// Position events
         for (index, event) in events.enumerated() {
             let height = eventHeights[index]
             
@@ -304,7 +362,7 @@ class TimelineEventListView: NSView {
             let eventView = createEventView(
                 event,
                 frame: NSRect(x: 0, y: yPosition, width: bounds.width, height: height),
-                timelineX: dotX
+                timelineX: timelinePosX
             )
             
             contentView.addSubview(eventView)
@@ -320,12 +378,7 @@ class TimelineEventListView: NSView {
             }
         }
         
-        /// If only one event, adjust the timeline
-        if events.count == 1 && eventViews.count == 1 {
-            extendTimelineForSingleEvent()
-        }
-        
-        /// CRITICAL: Ensure scrolling starts at the top for multiple events
+        /// For multi-event scrolling views, ensure we start at the top
         if events.count > maxEventsForNoScroll {
             /// Force scroll to top (show the first events)
             let topPoint = NSPoint(x: 0, y: contentHeight - scrollView.frame.height)
@@ -339,10 +392,11 @@ class TimelineEventListView: NSView {
     }
     
     private func createEventView(_ event: EKEvent, frame: NSRect, timelineX: CGFloat) -> NSView {
-        /// Create container view
+        /// Create container view - use black background with alpha for consistent appearance
         let eventView = NSView(frame: frame)
         eventView.wantsLayer = true
-        eventView.layer?.backgroundColor = NSColor.clear.cgColor
+        eventView.layer?.backgroundColor = NSColor.black.withAlphaComponent(0.15).cgColor
+        eventView.layer?.cornerRadius = 8
         
         let title = event.title ?? "Untitled Event"
         let hasVideoCall = checkEventHasVideoCall(event)
@@ -440,65 +494,49 @@ class TimelineEventListView: NSView {
     
     /// MARK: - Timeline Rendering
     
-    private func addTimelineLine(at x: CGFloat, in contentView: NSView, contentHeight: CGFloat) {
-        /// Create timeline
+    /// Creates a static background timeline that spans the full content height
+    private func addStaticBackgroundTimeline(at x: CGFloat, in contentView: NSView, contentHeight: CGFloat) {
+        /// Ensure any existing timeline is removed
+        if let existingLayer = timelineLayer {
+            existingLayer.removeFromSuperlayer()
+            timelineLayer = nil
+        }
+        
+        /// Create timeline with consistent rendering settings
         let line = CAShapeLayer()
         line.strokeColor = timelineColor.cgColor
         line.lineWidth = lineWidth
         line.fillColor = nil
         line.lineCap = .round
+        line.lineJoin = .round
         
-        /// Create path based on event count
+        /// Critical rendering settings for consistent appearance
+        line.contentsScale = NSScreen.main?.backingScaleFactor ?? 2.0
+        line.shouldRasterize = false
+        line.rasterizationScale = NSScreen.main?.backingScaleFactor ?? 2.0
+        
+        /// Use precise integer coordinates to prevent anti-aliasing artifacts
+        let fixedX = round(x)
+        
+        /// Add extra padding at top and bottom to ensure timeline always extends beyond events
+        /// This ensures the timeline is visible for single events
+        let extendedHeight = contentHeight + 60.0 // Add 30px padding to top and bottom
+        let yOffset = 30.0 // Offset to center the extended timeline
+        
         let path = CGMutablePath()
-        path.move(to: CGPoint(x: x, y: 0))
-        path.addLine(to: CGPoint(x: x, y: contentHeight))
+        path.move(to: CGPoint(x: fixedX, y: -yOffset)) // Start above the top edge
+        path.addLine(to: CGPoint(x: fixedX, y: contentHeight + yOffset)) // End below the bottom edge
         
+        /// Apply the path
         line.path = path
-        line.zPosition = -1  /// Behind events
         
+        /// Add to view hierarchy with defined z-index
+        line.zPosition = -1 // Behind all other content
         contentView.layer?.addSublayer(line)
         timelineLayer = line
-    }
-    
-    private func extendTimelineForSingleEvent() {
-        guard events.count == 1,
-              let eventView = eventViews.first,
-              let line = timelineLayer else { return }
         
-        /// Get position of the event center
-        let timelineX = bounds.width * timelinePosition
-        let eventMidY = eventView.frame.midY
-        
-        /// Create extended line (matches SwiftUI implementation)
-        /// Keep line length fixed at 80pts regardless of container size
-        let lineLength: CGFloat = 80
-        let topY = eventMidY + (lineLength/2)
-        let bottomY = eventMidY - (lineLength/2)
-        
-        /// Create path from bottom to top
-        let path = CGMutablePath()
-        path.move(to: CGPoint(x: timelineX, y: bottomY))
-        path.addLine(to: CGPoint(x: timelineX, y: topY))
-        
-        /// Update the timeline path without animations
-        CATransaction.begin()
-        CATransaction.setDisableActions(true)
-        line.path = path
-        CATransaction.commit()
-    }
-    
-    private func updateTimelinePosition(offsetY: CGFloat) {
-        guard let line = timelineLayer, let path = line.path else { return }
-        
-        /// Create a transformed path
-        var transform = CGAffineTransform(translationX: 0, y: offsetY)
-        if let newPath = path.copy(using: &transform) {
-            /// Disable animations for timeline updates
-            CATransaction.begin()
-            CATransaction.setDisableActions(true)
-            line.path = newPath
-            CATransaction.commit()
-        }
+        /// Force immediate update
+        line.setNeedsDisplay()
     }
     
     @objc private func handleEventTap(_ gesture: NSClickGestureRecognizer) {
@@ -594,6 +632,9 @@ class TimelineEventListView: NSView {
         scrollView?.frame = bounds
         emptyStateView?.frame = bounds
         
+        /// Update tracking area on layout
+        setupTrackingArea()
+        
         /// Refresh layout if needed
         if !events.isEmpty && !eventViews.isEmpty {
             CATransaction.begin()
@@ -603,6 +644,7 @@ class TimelineEventListView: NSView {
         }
     }
     
+    /// Improved hit testing for better scroll response
     override func hitTest(_ point: NSPoint) -> NSView? {
         /// Optimize hit testing - bypass when showing empty state
         if events.isEmpty {
@@ -611,14 +653,20 @@ class TimelineEventListView: NSView {
         
         let hitView = super.hitTest(point)
         
+        /// Pass through if hitting this view directly
         if hitView === self {
-            return nil
+            return scrollView
         }
         
-        /// Allow scrolling interaction
+        /// Always pass scroll view's scroller through
         if let scrollView = hitView as? NSScrollView,
            let scroller = scrollView.verticalScroller,
            scroller.frame.contains(scrollView.convert(point, from: self)) {
+            return scroller
+        }
+        
+        /// Allow scroll view's scroll view or content view interactions
+        if hitView === scrollView || hitView === scrollView?.contentView || hitView === scrollView?.documentView {
             return hitView
         }
         
@@ -627,7 +675,30 @@ class TimelineEventListView: NSView {
             return hitView
         }
         
-        /// Ignore all other interactions
+        /// For 1-2 events, be more selective about scroll interception
+        if events.count <= maxEventsForNoScroll {
+            if bounds.contains(point) {
+                /// For points in empty areas, ignore interactions
+                return nil
+            }
+        } else {
+            /// For multi-event lists, ensure scroll responsiveness throughout
+            if bounds.contains(point) {
+                return scrollView
+            }
+        }
+        
         return nil
+    }
+    
+    /// Process scroll wheel events to improve responsiveness
+    override func scrollWheel(with event: NSEvent) {
+        if events.isEmpty || events.count <= maxEventsForNoScroll {
+            super.scrollWheel(with: event)
+            return
+        }
+        
+        /// For multi-event lists, forward scroll events to scroll view
+        scrollView?.scrollWheel(with: event)
     }
 }
