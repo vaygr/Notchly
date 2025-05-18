@@ -68,37 +68,38 @@ struct NotchlyTimelineCalendarView: View {
                 emptyStateView
                     .frame(height: 60)
                     .frame(maxWidth: .infinity)
-                    .padding(.vertical, 10) /// Match block calendar padding
+                    .padding(.vertical, 10)
             } else {
-                VStack(spacing: 10) {
-                    ForEach(events, id: \.eventIdentifier) { event in
-                        eventRow(event)
-                    }
-                    
-                    /// Add extra spacing when only one event to extend the timeline visually
-                    if events.count == 1 {
-                        Spacer()
-                            .frame(height: 40)
-                    }
-                }
-                .padding(.top, 4)
-                .padding(.bottom, 12)
-                .overlay(
-                    /// Performance optimization: Simplify the vertical line rendering
+                /// Use a container with relative positioning
+                ZStack(alignment: .top) {
+                    /// Fixed timeline positioned at the exact dot position
                     Rectangle()
                         .fill(timelineColor)
                         .frame(width: 1)
-                        /// Extend the line further when there's only one event
-                        .frame(height: events.count == 1 ? 80 : nil)
-                        .position(
-                            x: 160 + 10 + (dotSize/2),
-                            /// Adjust position based on event count
-                            y: events.count == 1
-                                ? 35 /// Center point when there's only one event with extension
-                                : CGFloat(events.count * 28) / 2 /// Normal centering for multiple events
-                        )
-                )
-                .frame(width: 300, alignment: .center)
+                        .frame(height: events.count == 1 ? 80 : CGFloat(events.count * 38 + 20))
+                        /// This positions the line exactly where the dots are
+                        .offset(x: (dotSize/2) - 0.5)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        /// Position from the left edge + title width + padding
+                        .padding(.leading, 160 + 10)
+                    
+                    /// Event content remains the same for now
+                    VStack(spacing: 10) {
+                        ForEach(events, id: \.eventIdentifier) { event in
+                            eventRow(event)
+                        }
+                        
+                        /// Add extra spacing when only one event
+                        if events.count == 1 {
+                            Spacer()
+                                .frame(height: 40)
+                        }
+                    }
+                    .padding(.top, 4)
+                    .padding(.bottom, 12)
+                }
+                /// Use explicit frame to help SwiftUI optimize
+                .frame(width: 300)
                 .frame(maxWidth: .infinity)
             }
         }
